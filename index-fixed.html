@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Smart QR Business</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+:root{--bg:#f7f5f0;--fg:#16140f;--card:#fff;--mut:#6b675c;--line:#e5e1d6;--ac:#b8892b}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f0e0b;--fg:#f3efe4;--card:#1a1812;--mut:#9a9585;--line:#2b2820}}
+:root[data-theme=dark]{--bg:#0f0e0b;--fg:#f3efe4;--card:#1a1812;--mut:#9a9585;--line:#2b2820}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,sans-serif;min-height:100vh}
+#app{max-width:560px;margin:0 auto;padding:20px 18px 48px}
+h1,h2{font-family:"Playfair Display",Georgia,serif;margin:0 0 8px}h1{font-size:34px;line-height:1.1}p{color:var(--mut);line-height:1.5}
+.btn{display:flex;align-items:center;gap:14px;width:100%;padding:18px 20px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--fg);font:600 17px inherit;text-decoration:none;margin:12px 0;cursor:pointer;transition:transform .2s,box-shadow .2s;animation:up .5s both}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.12)}.btn svg{width:26px;height:26px;flex:none}
+.btn.p{background:var(--ac);color:#fff;border-color:transparent;justify-content:center}
+.sm{display:inline-flex;width:auto;padding:9px 14px;margin:4px 6px 0 0;font-size:14px;border-radius:12px}
+.btn:nth-child(2){animation-delay:.08s}.btn:nth-child(3){animation-delay:.16s}.btn:nth-child(4){animation-delay:.24s}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin:12px 0}
+label{display:block;font-size:13px;color:var(--mut);margin:12px 0 4px}
+input,select{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:16px inherit}
+.err{color:#c0392b;font-size:13px;margin-top:6px}.c{text-align:center}.row{display:flex;gap:10px;flex-wrap:wrap}
+.logo{width:88px;height:88px;border-radius:24px;object-fit:cover;display:block;margin:20px auto 12px;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+</style></head><body><div id="app">Loading…</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+// ====== EDIT THESE 3 LINES ======
+const SUPABASE_URL='https://ijacrfjmxeuxwnugrwgn.supabase.co';
+const SUPABASE_KEY='sb_publishable_xyielhEtobBKD7tB0FXILg_yMIi2PK9';
+const PUBLIC_URL='';   // optional: your final domain, e.g. https://qr.yourname.com (no trailing slash). Empty = current site.
+// =================================
+let sb;try{sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){document.getElementById('app').innerHTML='<p style="color:#e74c3c;padding:20px;font-size:18px">Setup error: '+String(e.message).replace(/</g,'')+'<br><br>Check the SUPABASE_URL and SUPABASE_KEY lines in index.html, and your internet/VPN.</p>';throw e}
+const A=document.getElementById('app'),$=s=>A.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const base=()=> (PUBLIC_URL ? PUBLIC_URL.replace(/\/+$/,'') : location.origin+'/smart-qr-business'),urlOf=b=>base()+'/?b='+encodeURIComponent(b.slug);
+const IC={g:'<svg viewBox="0 0 24 24" fill="#f5b301"><path d="M12 2l3 6.5 7 .9-5.2 4.8 1.4 7L12 17.8 5.8 21.2l1.4-7L2 9.4l7-.9z"/></svg>',
+i:'<svg viewBox="0 0 24 24" fill="none" stroke="#d6249f" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#d6249f"/></svg>',
+w:'<svg viewBox="0 0 24 24" fill="#25d366"><path d="M12 2a10 10 0 00-8.6 15L2 22l5.2-1.4A10 10 0 1012 2zm5 13.6c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.2-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.1.1.3 0 .5l-.4.6-.3.3c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.8-.1 1.4z"/></svg>'};
+const fixIg=v=>{v=(v||'').trim();if(!v)return'';if(/^https:\/\//.test(v))return v;return'https://instagram.com/'+v.replace(/^@/,'').replace(/[^\w.]/g,'')};
+const fixWa=v=>{const d=(v||'').replace(/\D/g,'');return d.length>=8?'https://wa.me/'+d:''};
+const slugify=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'biz';
+const Q=new URLSearchParams(location.search);
+(async()=>{
+  if(Q.get('b')){const{data}=await sb.from('businesses').select('*').eq('slug',Q.get('b')).maybeSingle();return data?landing(data):A.innerHTML='<div class="c"><h1>Page not found</h1><p>This QR isn’t linked to a business.</p></div>'}
+  if(Q.has('admin'))return admin();
+  home();
+})();
+function landing(b){
+  document.title=b.name;if(b.theme!=='auto')document.documentElement.dataset.theme=b.theme;
+  document.documentElement.style.setProperty('--ac',b.color);
+  const t=(u,i,l)=>u?`<a class="btn" href="${esc(u)}" rel="noopener">${IC[i]}<span>${l}</span></a>`:'';
+  A.innerHTML=`<div class="c">${b.logo?`<img class="logo" src="${esc(b.logo)}" alt="">`:''}<h1>${esc(b.name)}</h1><p>${esc(b.msg||'We’d love to hear from you')}</p></div>
+  ${t(b.google,'g','Leave a Google Review')}${t(b.insta,'i','Follow on Instagram')}${t(b.wa,'w','Chat on WhatsApp')}
+  <p class="c" style="font-size:12px;margin-top:32px">Powered by Smart QR Business</p>`;
+}
+function home(){A.innerHTML=`<div class="c" style="padding-top:48px"><p style="letter-spacing:.2em;font-size:12px;color:var(--ac)">SMART QR BUSINESS</p><h1>One scan.<br>Reviews, Instagram, WhatsApp.</h1><p>Premium QR landing pages for shops, hotels, restaurants, salons and cafes.</p><a class="btn p" href="${base()}/?admin">Owner login</a></div>`}
+async function admin(){
+  const{data:{session}}=await sb.auth.getSession();
+  if(!session){A.innerHTML=`<h2>Owner login</h2><div class="card"><label>Email</label><input id="em" type="email"><label>Password</label><input id="pw" type="password"><div class="err" id="err"></div></div><button class="btn p" id="go">Login</button>`;
+    $('#go').onclick=async()=>{const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});error?$('#err').textContent='Wrong email or password.':admin()};return}
+  const{data:list,error}=await sb.from('businesses').select('*').order('created_at',{ascending:false});
+  A.innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h2>Dashboard</h2><button class="btn sm" id="lo">Logout</button></div><p>${(list||[]).length} businesses</p>${error?`<div class="err">${esc(error.message)}</div>`:''}<button class="btn p" id="add">+ Add new business</button>
+  ${(list||[]).map(b=>`<div class="card"><b>${esc(b.name)}</b><p style="margin:2px 0 8px;font-size:13px;word-break:break-all">${esc(urlOf(b))}</p><a class="btn sm" target="_blank" href="${base()}/?b=${encodeURIComponent(b.slug)}">Preview</a><button class="btn sm" data-q="${b.id}">QR code</button><button class="btn sm" data-e="${b.id}">Edit</button><button class="btn sm" data-d="${b.id}">Delete</button></div>`).join('')}`;
+  const get=id=>list.find(b=>b.id===id);
+  $('#lo').onclick=async()=>{await sb.auth.signOut();admin()};
+  $('#add').onclick=()=>form({name:'',logo:'',google:'',insta:'',wa:'',theme:'auto',color:'#b8892b',msg:''});
+  A.querySelectorAll('[data-e]').forEach(x=>x.onclick=()=>form(get(x.dataset.e)));
+  A.querySelectorAll('[data-q]').forEach(x=>x.onclick=()=>qrView(get(x.dataset.q)));
+  A.querySelectorAll('[data-d]').forEach(x=>x.onclick=async()=>{if(confirm('Delete this business? Its QR will stop working.')){await sb.from('businesses').delete().eq('id',x.dataset.d);admin()}});
+}
+function form(b){
+  A.innerHTML=`<h2>${b.id?'Edit':'Add'} business</h2><div class="card">
+  <label>Business name *</label><input id="name" value="${esc(b.name)}">
+  <label>Logo</label><input id="logo" type="file" accept="image/*">${b.logo?`<img class="logo" style="margin:10px 0" src="${esc(b.logo)}">`:''}
+  <label>Google Review URL (https://…) *</label><input id="google" value="${esc(b.google)}" inputmode="url">
+  <label>Instagram URL or @handle</label><input id="insta" value="${esc(b.insta)}">
+  <label>WhatsApp number with country code</label><input id="wa" value="${esc((b.wa||'').replace('https://wa.me/',''))}" inputmode="tel" placeholder="919876543210">
+  <label>Welcome line</label><input id="msg" value="${esc(b.msg)}" maxlength="90">
+  <label>Theme</label><select id="theme"><option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option></select>
+  <label>Accent color</label><input id="color" type="color" value="${b.color}" style="height:48px;padding:4px"><div class="err" id="err"></div></div>
+  <div class="row"><button class="btn p" id="sv" style="flex:1">Save</button><button class="btn" id="cn" style="width:auto">Cancel</button></div>`;
+  $('#theme').value=b.theme;
+  $('#logo').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d'),s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,200,200);b.logo=c.toDataURL('image/jpeg',.85);$('#err').textContent='Logo ready ✓'};im.src=URL.createObjectURL(f)};
+  $('#cn').onclick=admin;
+  $('#sv').onclick=async()=>{
+    const r={name:$('#name').value.trim(),google:$('#google').value.trim(),insta:fixIg($('#insta').value),wa:fixWa($('#wa').value),msg:$('#msg').value.trim(),theme:$('#theme').value,color:$('#color').value,logo:b.logo};
+    const er=!r.name?'Business name is required.':!/^https:\/\//.test(r.google)?'Enter a valid https:// Google Review link.':($('#wa').value.trim()&&!r.wa)?'WhatsApp number looks invalid.':'';
+    if(er)return $('#err').textContent=er;
+    let res;
+    if(b.id)res=await sb.from('businesses').update(r).eq('id',b.id);
+    else{r.slug=slugify(r.name);res=await sb.from('businesses').insert(r);if(res.error&&res.error.code==='23505'){r.slug+='-'+Math.random().toString(36).slice(2,6);res=await sb.from('businesses').insert(r)}}
+    res.error?$('#err').textContent=res.error.message:admin();
+  };
+}
+function qrMake(u){const q=qrcode(0,'M');q.addData(u);q.make();return q}
+function qrSvg(b){const q=qrMake(urlOf(b)),n=q.getModuleCount(),m=4;let p='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))p+=`M${c+m} ${r+m}h1v1h-1z`;
+  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n+2*m} ${n+2*m}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="${p}" fill="${b.color}"/></svg>`}
+function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}
+function qrView(b){
+  const svg=qrSvg(b);
+  A.innerHTML=`<h2>${esc(b.name)}</h2><p>Permanent QR. Edit links anytime without reprinting.</p><div class="card c"><div style="max-width:280px;margin:auto">${svg}</div><p style="font-size:12px;word-break:break-all">${esc(urlOf(b))}</p></div>
+  <button class="btn p" id="png">Download PNG</button><button class="btn" id="svgb">Download SVG</button><button class="btn" id="bk">Back</button>`;
+  $('#bk').onclick=admin;$('#svgb').onclick=()=>dl(b.slug+'-qr.svg',new Blob([svg],{type:'image/svg+xml'}));
+  $('#png').onclick=()=>{const q=qrMake(urlOf(b)),n=q.getModuleCount(),s=12,m=4,c=document.createElement('canvas');c.width=c.height=(n+2*m)*s;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle=b.color;
+    for(let r=0;r<n;r++)for(let k=0;k<n;k++)if(q.isDark(r,k))x.fillRect((k+m)*s,(r+m)*s,s,s);c.toBlob(bl=>dl(b.slug+'-qr.png',bl))};
+}
+</script></body></html>
